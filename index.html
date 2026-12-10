@@ -207,6 +207,7 @@ button:focus-visible,.tile:focus-visible{outline:3px solid var(--moon);outline-o
   <div class="setrow"><div data-i18n="sound"></div><button class="sw" data-set="sound" data-i18n-aria="sound"></button></div>
   <div class="setrow"><div data-i18n="vibration"></div><button class="sw" data-set="haptics" data-i18n-aria="vibration"></button></div>
   <div class="setrow"><div><span data-i18n="dots"></span><small data-i18n="dotsSub"></small></div><button class="sw" data-set="auto" data-i18n-aria="dots"></button></div>
+  <div class="setrow"><div><span data-i18n="seams"></span><small data-i18n="seamsSub"></small></div><button class="sw" data-set="seams" data-i18n-aria="seams"></button></div>
   <div class="setrow"><div data-i18n="language"></div><div class="seg" id="langSeg"><button data-lang="de">Deutsch</button><button data-lang="en">English</button></div></div>
   <div class="setrow"><div data-i18n="progress"></div><button class="seg" id="resetBtn" style="padding:7px 14px;font-weight:700;font-size:15px"><span class="danger" id="resetLbl">Reset</span></button></div>
   <button class="btn primary" data-close data-i18n="done"></button>
@@ -544,7 +545,7 @@ const STR = {
     howTries: 'You have three tries per quilt. A cat on the wrong spot costs one, and after three the quilt starts over.',
     rule1: 'One cat in every row and every column.', rule2: 'One cat in every patch of fabric.', rule3: 'Cats never touch, not even at the corners.',
     letsPlay: "Let's play", quickText: 'A fresh puzzle every time. Bigger quilts take longer.', cancel: 'Cancel',
-    sound: 'Sound', vibration: 'Vibration', dots: 'Dot blocked spots', dotsSub: "Shows where a cat can't go", language: 'Language', progress: 'Progress', done: 'Done',
+    sound: 'Sound', vibration: 'Vibration', dots: 'Dot blocked spots', dotsSub: "Shows where a cat can't go", seams: 'Thick patch borders', seamsSub: 'Stitched lines between the colours', language: 'Language', progress: 'Progress', done: 'Done',
     reset: 'Reset', resetArm: 'Tap again to erase', resetDone: 'Progress erased', sewing: 'Sewing a new quilt…',
     undo: 'Undo', hint: 'Hint', restart: 'Restart',
     idle: 'Tap to cross out a spot. Double-tap for a cat.',
@@ -585,7 +586,7 @@ const STR = {
     howTries: 'Du hast drei Versuche pro Decke. Jede Katze am falschen Platz kostet einen, und nach drei beginnt die Decke von vorn.',
     rule1: 'Eine Katze in jeder Reihe und jeder Spalte.', rule2: 'Eine Katze in jedem Stoff-Flicken.', rule3: 'Katzen berühren sich nie, auch nicht an den Ecken.',
     letsPlay: "Los geht's", quickText: 'Jedes Mal ein neues Rätsel. Größere Decken dauern länger.', cancel: 'Abbrechen',
-    sound: 'Ton', vibration: 'Vibration', dots: 'Gesperrte Plätze markieren', dotsSub: 'Zeigt, wo keine Katze hin kann', language: 'Sprache', progress: 'Fortschritt', done: 'Fertig',
+    sound: 'Ton', vibration: 'Vibration', dots: 'Gesperrte Plätze markieren', dotsSub: 'Zeigt, wo keine Katze hin kann', seams: 'Dicke Flicken-Ränder', seamsSub: 'Genähte Linien zwischen den Farben', language: 'Sprache', progress: 'Fortschritt', done: 'Fertig',
     reset: 'Zurücksetzen', resetArm: 'Nochmal tippen zum Löschen', resetDone: 'Fortschritt gelöscht', sewing: 'Eine neue Decke wird genäht…',
     undo: 'Zurück', hint: 'Tipp', restart: 'Neustart',
     idle: 'Tippen streicht einen Platz durch. Doppeltippen setzt eine Katze.',
@@ -720,7 +721,7 @@ let S;
 function loadStore() {
   try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
   S.done = S.done || {}; S.saves = S.saves || {}; S.daily = S.daily || { streak: 0, last: '', times: {} };
-  S.set = Object.assign({ sound: true, haptics: true, auto: true, clash: true, tap: 'x' }, S.set || {});
+  S.set = Object.assign({ sound: true, haptics: true, auto: true, seams: true }, S.set || {});
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 loadStore();
@@ -833,8 +834,10 @@ function buildBoard() {
     if (r < n - 1) { const s = `M${c * U} ${(r + 1) * U}h${U}`; if (G.puz.reg[i] !== G.puz.reg[i + n]) seams += s; else thin += s; }
   }
   el('path', { d: thin, stroke: 'rgba(42,43,77,.22)', 'stroke-width': 2 }, quilt);
-  el('path', { d: seams, stroke: '#2A2B4D', 'stroke-width': 7, 'stroke-linecap': 'square' }, quilt);
-  el('path', { d: seams, stroke: 'rgba(255,244,226,.75)', 'stroke-width': 1.6, 'stroke-dasharray': '7 7' }, quilt);
+  if (S.set.seams) {
+    el('path', { d: seams, stroke: '#2A2B4D', 'stroke-width': 7, 'stroke-linecap': 'square' }, quilt);
+    el('path', { d: seams, stroke: 'rgba(255,244,226,.75)', 'stroke-width': 1.6, 'stroke-dasharray': '7 7' }, quilt);
+  } else el('path', { d: seams, stroke: 'rgba(42,43,77,.22)', 'stroke-width': 2 }, quilt); // same as the grid lines
   el('rect', { x: 0, y: 0, width: n * U, height: n * U, rx: 16, fill: 'none', stroke: '#2A2B4D', 'stroke-width': 7 }, root);
   el('rect', { x: -7, y: -7, width: n * U + 14, height: n * U + 14, rx: 22, fill: 'none', stroke: 'rgba(255,244,226,.55)', 'stroke-width': 1.6, 'stroke-dasharray': '7 7' }, root);
   layers.hl = el('g', {}, root);
@@ -1166,7 +1169,7 @@ function syncSettings() {
   $('#resetLbl').textContent = T().reset;
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang()));
 }
-document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { S.set[b.dataset.set] = !S.set[b.dataset.set]; save(); syncSettings(); if (b.dataset.set === 'sound' && S.set.sound) sfx.cat(2); });
+document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { S.set[b.dataset.set] = !S.set[b.dataset.set]; save(); syncSettings(); if (b.dataset.set === 'sound' && S.set.sound) sfx.cat(2); if (b.dataset.set === 'seams' && G) { buildBoard(); render(); } });
 document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.set.lang = b.dataset.lang; save(); applyLang(); drawRules(); syncSettings(); });
 let resetArmed = 0;
 $('#resetBtn').onclick = () => {

@@ -1,5 +1,5 @@
 // Catnap Quilt offline cache. The version changes with every build so updates arrive.
-const CACHE = 'catnap-ad57be5eed';
+const CACHE = 'catnap-e63dfa1767';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
