@@ -19,7 +19,16 @@ The web version and the Android app both read that file. While `api` is empty, t
 
 ## What is stored
 
-A random player id, a hash of its secret key, a made-up cat name (as word numbers), a coat colour and the daily results. No accounts, no free text and no IP addresses. "Leave and delete my results" in the game removes all of it.
+A random player id, a hash of its secret key, a cat name (made up from word lists, or typed by the player), a coat colour and the daily results. No accounts and no IP addresses. "Leave and delete my results" in the game removes all of it.
+
+## Names
+
+`src/names.js` checks typed names: 2 to 16 Latin letters or digits, no swear words from its list, no web addresses, at most four digits.
+If a bad name gets through, open the database in the Cloudflare dashboard (Storage & databases, D1, `catnap-leaderboard`, Console) and run this. The player then shows up under the made-up name:
+
+    UPDATE players SET name = NULL WHERE name = 'the bad name';
+
+To stop it from coming back, add the word to `src/names.js`.
 
 ## Notes
 

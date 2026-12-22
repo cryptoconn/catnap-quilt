@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content">
 <meta name="theme-color" content="#2A2B4D">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -251,6 +251,12 @@ button:focus-visible,.tile:focus-visible{outline:3px solid var(--moon);outline-o
 .jcat div{flex:1;min-width:0}
 .jcat b{display:block;font-size:22px;font-weight:800;line-height:1.1;margin-bottom:8px;overflow-wrap:anywhere}
 .chip{background:var(--night3);border-radius:12px;padding:9px 14px;font-size:16px;font-weight:700;min-height:44px}
+.jown{display:block;margin:0 0 12px;font-size:15px;color:var(--muted)}
+.jown input{display:block;width:100%;height:50px;margin-top:4px;padding:0 16px;border:2px solid var(--night3);border-radius:16px;background:var(--night);color:var(--text);font:700 19px 'Baloo',system-ui,sans-serif;outline:0;user-select:text;-webkit-user-select:text}
+.jown input:focus{border-color:var(--moon)}
+.jown input::placeholder{color:var(--muted);opacity:.7;font-weight:500}
+.jown input.bad{border-color:var(--bad);animation:nudge .35s}
+@keyframes nudge{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
 .coats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
 .coats button{border-radius:14px;background:var(--night);padding:5px;aspect-ratio:1}
 .coats button.on{box-shadow:inset 0 0 0 3px var(--moon)}
@@ -360,6 +366,7 @@ button:focus-visible,.tile:focus-visible{outline:3px solid var(--moon);outline-o
   <h2 id="jTitle"></h2>
   <p data-i18n="joinText"></p>
   <div class="jcat"><svg id="jCat" viewBox="0 0 100 100"></svg><div><b id="jName"></b><button class="chip" id="jDice" data-i18n="newName"></button></div></div>
+  <label class="jown"><span data-i18n="ownName"></span><input id="jInput" type="text" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-i18n-ph="ownPh"></label>
   <div class="coats" id="jCoats"></div>
   <p id="jErr" class="danger" hidden></p>
   <button class="btn primary" id="jGo"></button>
@@ -745,7 +752,8 @@ const STR = {
     noScores: 'No cat has finished a quilt here yet.', noScoresPast: 'Nobody played in this period.', playDailyNow: 'Play the daily quilt',
     offline: 'The leaderboard needs internet. Your results are kept and sent later.', retry: 'Try again',
     join: 'Join the leaderboard', joinTitle: 'Your leaderboard cat', editTitle: 'Your leaderboard cat', joinGo: 'Join', saveCat: 'Save',
-    joinText: 'Other players see only this cat, its made-up name and your results for the daily quilt.', newName: 'New name',
+    joinText: 'Other players see only this cat, its name and your results for the daily quilt.', newName: 'Another name',
+    ownName: 'Your own name, better not your real one', ownPh: 'Your name', nameErr: 'This name is not possible. Use 2 to 16 letters or digits, no swear words and no web addresses.',
     joinErr: "That didn't work. Check the internet connection and try again.", leave: 'Leave and delete my results', leaveArm: 'Tap again to delete everything',
     rankOf: (r, n) => 'No. ' + r + ' of ' + n + ' today.', sending: 'Sending your result…', willSend: 'Will be sent when you are online.', firstCounts: 'Only your first finish counts.', show: 'Show', joinShort: 'Join',
     calc: (t, h, w) => '1000 minus ' + listEn([t + ' for time', h && h + ' for hints', w && w + ' for wrong cats'].filter(Boolean)) + (h || w ? ', all attempts added up' : '') + '.',
@@ -798,7 +806,8 @@ const STR = {
     noScores: 'Hier hat noch keine Katze eine Decke geschafft.', noScoresPast: 'In diesem Zeitraum hat niemand gespielt.', playDailyNow: 'Decke des Tages spielen',
     offline: 'Die Rangliste braucht Internet. Deine Ergebnisse bleiben gespeichert und werden später gesendet.', retry: 'Nochmal versuchen',
     join: 'Bei der Rangliste mitmachen', joinTitle: 'Deine Ranglisten-Katze', editTitle: 'Deine Ranglisten-Katze', joinGo: 'Mitmachen', saveCat: 'Speichern',
-    joinText: 'Andere sehen nur diese Katze, ihren ausgedachten Namen und deine Ergebnisse bei der Decke des Tages.', newName: 'Neuer Name',
+    joinText: 'Andere sehen nur diese Katze, ihren Namen und deine Ergebnisse bei der Decke des Tages.', newName: 'Anderer Name',
+    ownName: 'Eigener Name, lieber nicht dein echter', ownPh: 'Dein Name', nameErr: 'Dieser Name geht nicht. Nimm 2 bis 16 Buchstaben oder Ziffern, keine Schimpfwörter und keine Internetadressen.',
     joinErr: 'Das hat nicht geklappt. Prüfe die Internetverbindung und versuch es nochmal.', leave: 'Austreten und Ergebnisse löschen', leaveArm: 'Nochmal tippen, um alles zu löschen',
     rankOf: (r, n) => 'Heute Platz ' + r + ' von ' + n + '.', sending: 'Ergebnis wird gesendet…', willSend: 'Wird gesendet, sobald du online bist.', firstCounts: 'Dein erstes Ergebnis zählt.', show: 'Ansehen', joinShort: 'Mitmachen',
     calc: (t, h, w) => '1000 minus ' + listDe([t + ' für die Zeit', h && h + ' für Tipps', w && w + ' für falsche Katzen'].filter(Boolean)) + (h || w ? ', alle Versuche zusammen' : '') + '.',
@@ -830,6 +839,7 @@ function applyLang() {
   document.documentElement.lang = lang();
   document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = L[e.dataset.i18n]; });
   document.querySelectorAll('[data-i18n-aria]').forEach(e => { e.setAttribute('aria-label', L[e.getAttribute('data-i18n-aria')]); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = L[e.getAttribute('data-i18n-ph')]; });
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang()));
 }
 
@@ -1562,7 +1572,7 @@ const ADJ = [['Sleepy', 'Schläfrig'], ['Fluffy', 'Flauschig'], ['Cosy', 'Kusche
 const NOUN = [['Paw', 'Pfote', 'e'], ['Whisker', 'Schnurrbart', 'er'], ['Kitten', 'Kätzchen', 'es'], ['Tomcat', 'Kater', 'er'], ['Tiger', 'Tiger', 'er'], ['Panther', 'Panther', 'er'], ['Lynx', 'Luchs', 'er'], ['Pillow', 'Kissen', 'es'], ['Button', 'Knopf', 'er'], ['Muffin', 'Muffin', 'er'], ['Cookie', 'Keks', 'er'], ['Moonbeam', 'Mondstrahl', 'er'], ['Star', 'Stern', 'er'], ['Yarn Ball', 'Wollknäuel', 'es'], ['Snowflake', 'Schneeflocke', 'e'], ['Pebble', 'Kiesel', 'er'], ['Sparrow', 'Spatz', 'er'], ['Dumpling', 'Knödel', 'er'], ['Pancake', 'Pfannkuchen', 'er'], ['Blanket', 'Decke', 'e'], ['Thimble', 'Fingerhut', 'er'], ['Sock', 'Socke', 'e'], ['Pumpkin', 'Kürbis', 'er'], ['Comet', 'Komet', 'er']];
 const pick = n => Math.floor(Math.random() * n);
 const randomCat = coat => ({ a: pick(ADJ.length), b: pick(NOUN.length), num: 10 + pick(90), coat: coat == null ? pick(COATS.length) : coat });
-function catName(c) { const a = ADJ[c.a] || ADJ[0], b = NOUN[c.b] || NOUN[0]; return (lang() === 'de' ? a[1] + b[2] + ' ' + b[1] : a[0] + ' ' + b[0]) + ' ' + c.num; }
+function catName(c) { if (c.name) return c.name; const a = ADJ[c.a] || ADJ[0], b = NOUN[c.b] || NOUN[0]; return (lang() === 'de' ? a[1] + b[2] + ' ' + b[1] : a[0] + ' ' + b[0]) + ' ' + c.num; }
 function catSvg(coat, mood) { const v = el('svg', { viewBox: '0 6 100 92', 'aria-hidden': 'true' }); drawCat(v, COATS[coat] || COATS[0], mood || 'awake'); return v; }
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('');
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -1689,6 +1699,7 @@ function openJoin(done) {
   J = { cat: S.me ? { ...S.me.cat } : randomCat(), done };
   const L = T(); leaveArmed = 0;
   $('#jTitle').textContent = S.me ? L.editTitle : L.joinTitle; $('#jGo').textContent = S.me ? L.saveCat : L.joinGo;
+  $('#jInput').value = J.cat.name || ''; $('#jInput').classList.remove('bad');
   $('#jLeave').hidden = !S.me; $('#jLeaveLbl').textContent = L.leave; $('#jErr').hidden = true;
   const box = $('#jCoats'); box.textContent = '';
   COATS.forEach((_, k) => { const b = h('button'); b.appendChild(catSvg(k)); b.onclick = () => { J.cat.coat = k; drawJoin(); sfx.cat(k); }; box.appendChild(b); });
@@ -1699,11 +1710,22 @@ function drawJoin() {
   $('#jName').textContent = catName(J.cat);
   [...$('#jCoats').children].forEach((b, k) => b.classList.toggle('on', k === J.cat.coat));
 }
-$('#jDice').onclick = () => { J.cat = randomCat(J.cat.coat); drawJoin(); sfx.x(); };
+$('#jDice').onclick = () => { J.cat = randomCat(J.cat.coat); $('#jInput').value = ''; $('#jErr').hidden = true; drawJoin(); sfx.x(); };
+$('#jInput').oninput = () => { // an empty field falls back to the made-up name
+  const v = $('#jInput').value.replace(/\s+/g, ' ').trim(); if (v) J.cat.name = v; else delete J.cat.name;
+  $('#jName').textContent = catName(J.cat); $('#jErr').hidden = true; $('#jInput').classList.remove('bad');
+};
+$('#jInput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#jInput').blur(); } };
 $('#jGo').onclick = async () => {
   const btn = $('#jGo'), me = S.me ? { ...S.me, cat: J.cat } : { id: hex(8), key: hex(16), cat: J.cat };
   btn.disabled = true; const a = await api('/me', { id: me.id, key: me.key, cat: me.cat }); btn.disabled = false;
-  if (a.status !== 200) { $('#jErr').textContent = T().joinErr; $('#jErr').hidden = false; return; }
+  if (a.status !== 200) {
+    const name = a.data && a.data.error === 'bad name';
+    $('#jErr').textContent = name ? T().nameErr : T().joinErr; $('#jErr').hidden = false; $('#jErr').scrollIntoView({ block: 'nearest' });
+    if (name) { const i = $('#jInput'); i.classList.remove('bad'); void i.offsetWidth; i.classList.add('bad'); sfx.bad(); }
+    return;
+  }
+  if (a.data.name) me.cat.name = a.data.name; else delete me.cat.name;
   S.me = me; save(); await sendResults(); sfx.cat(4); J.done();
 };
 $('#jLeave').onclick = async () => {

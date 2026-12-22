@@ -1,7 +1,9 @@
 // Catnap Quilt leaderboard (Cloudflare Worker + D1).
 // Ranks the daily quilt only: everyone gets the same puzzle, and each player's first finish per day counts.
-// A player is a random id with a made-up cat name. No accounts, no free text, no IP addresses stored.
+// A player is a random id with a cat and a name: made up from word lists, or typed and then checked in names.js.
+// No accounts, no IP addresses stored.
 import { DAILY } from './daily.js';
+import { cleanName } from './names.js';
 
 const TOP = 50;               // rows per board
 const LATE_DAYS = 2;          // offline tablets may hand in a result this many days late
@@ -35,6 +37,11 @@ async function setup(db) {
     db.prepare('CREATE TABLE IF NOT EXISTS scores (day TEXT NOT NULL, player TEXT NOT NULL, points INTEGER NOT NULL, t INTEGER NOT NULL, hints INTEGER NOT NULL, wrong INTEGER NOT NULL, PRIMARY KEY (day, player)) WITHOUT ROWID'),
     db.prepare('CREATE INDEX IF NOT EXISTS scores_player ON scores (player)'),
   ]);
+  // added in 1.7: names chosen by the player
+  const { results } = await db.prepare('PRAGMA table_info(players)').all();
+  if (!results.some(c => c.name === 'name')) {
+    try { await db.prepare('ALTER TABLE players ADD COLUMN name TEXT').run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+  }
   ready = true;
 }
 
@@ -52,14 +59,16 @@ async function auth(db, body) {
   return { hash, known: !!row };
 }
 
-async function savePlayer(db, body, who) {
+const catOk = c => isInt(c.a, 0, NAMES.a - 1) && isInt(c.b, 0, NAMES.b - 1) && isInt(c.num, 10, 99) && isInt(c.coat, 0, NAMES.coat - 1);
+// Returns an error text or null.
+async function savePlayer(db, body, who, name) {
   const c = body.cat || {};
-  if (!isInt(c.a, 0, NAMES.a - 1) || !isInt(c.b, 0, NAMES.b - 1) || !isInt(c.num, 10, 99) || !isInt(c.coat, 0, NAMES.coat - 1)) return 'bad cat';
-  if (who.known) { await db.prepare('UPDATE players SET a = ?, b = ?, num = ?, coat = ? WHERE id = ?').bind(c.a, c.b, c.num, c.coat, body.id).run(); return null; }
+  if (!catOk(c)) return 'bad cat';
+  if (who.known) { await db.prepare('UPDATE players SET a = ?, b = ?, num = ?, coat = ?, name = ? WHERE id = ?').bind(c.a, c.b, c.num, c.coat, name, body.id).run(); return null; }
   const today = new Date().toISOString().slice(0, 10);
   const { n } = await db.prepare('SELECT COUNT(*) AS n FROM players WHERE created = ?').bind(today).first();
   if (n >= NEW_PLAYERS_PER_DAY) return 'full today';
-  await db.prepare('INSERT INTO players (id, key, a, b, num, coat, created) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(body.id, who.hash, c.a, c.b, c.num, c.coat, today).run();
+  await db.prepare('INSERT INTO players (id, key, a, b, num, coat, created, name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(body.id, who.hash, c.a, c.b, c.num, c.coat, today, name).run();
   return null;
 }
 
@@ -68,9 +77,9 @@ async function board(db, period, day, id) {
   const { results } = await db.prepare(`
     WITH agg AS (SELECT player, SUM(points) AS points, COUNT(*) AS days, SUM(t) AS t FROM scores WHERE day BETWEEN ?1 AND ?2 GROUP BY player),
     ranked AS (SELECT *, ROW_NUMBER() OVER (ORDER BY points DESC, t ASC, player) AS rank, COUNT(*) OVER () AS total FROM agg)
-    SELECT r.rank, r.total, r.points, r.days, r.t, r.player = ?3 AS me, p.a, p.b, p.num, p.coat
+    SELECT r.rank, r.total, r.points, r.days, r.t, r.player = ?3 AS me, p.a, p.b, p.num, p.coat, p.name
     FROM ranked r JOIN players p ON p.id = r.player WHERE r.rank <= ?4 OR r.player = ?3 ORDER BY r.rank`).bind(from, to, id, TOP).all();
-  const rows = results.map(r => ({ rank: r.rank, points: r.points, days: r.days, t: r.t, me: !!r.me, cat: { a: r.a, b: r.b, num: r.num, coat: r.coat } }));
+  const rows = results.map(r => ({ rank: r.rank, points: r.points, days: r.days, t: r.t, me: !!r.me, cat: { a: r.a, b: r.b, num: r.num, coat: r.coat, name: r.name || undefined } }));
   return { period, from, to, total: results.length ? results[0].total : 0, rows };
 }
 
@@ -91,7 +100,13 @@ export default {
       let body; try { body = JSON.parse(text); } catch (e) { return fail('bad json'); }
       const who = await auth(env.DB, body); if (!who) return fail('bad player', 403);
 
-      if (path === '/me') { const err = await savePlayer(env.DB, body, who); return err ? fail(err) : json({ ok: true }); }
+      const typed = body.cat && body.cat.name;
+      if (path === '/me') {
+        const name = typed ? cleanName(typed) : null;
+        if (typed && !name) return fail('bad name');
+        const err = await savePlayer(env.DB, body, who, name);
+        return err ? fail(err) : json({ ok: true, name });
+      }
       if (path === '/leave') {
         await env.DB.batch([env.DB.prepare('DELETE FROM scores WHERE player = ?').bind(body.id), env.DB.prepare('DELETE FROM players WHERE id = ?').bind(body.id)]);
         return json({ ok: true });
@@ -102,7 +117,8 @@ export default {
         if (!isDay(body.day) || body.day > addDays(today, 1) || body.day < addDays(today, -LATE_DAYS)) return fail('day closed', 409);
         if (!DAILY[body.day] || body.solution !== DAILY[body.day]) return fail('wrong solution');
         if (!isInt(body.t, MIN_SECONDS, 86400) || !isInt(body.hints, 0, 999) || !isInt(body.wrong, 0, 999)) return fail('bad result');
-        const err = await savePlayer(env.DB, body, who); if (err) return fail(err);
+        // cat and name of a known player only change through /me, so a name removed by hand stays removed
+        if (!who.known) { const err = await savePlayer(env.DB, body, who, typed ? cleanName(typed) : null); if (err) return fail(err); }
         await env.DB.prepare('INSERT OR IGNORE INTO scores (day, player, points, t, hints, wrong) VALUES (?, ?, ?, ?, ?, ?)')
           .bind(body.day, body.id, points(body.t, body.hints, body.wrong), body.t, body.hints, body.wrong).run();
         const b = await board(env.DB, 'day', body.day, body.id), me = b.rows.find(r => r.me);
